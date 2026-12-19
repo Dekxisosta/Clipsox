@@ -105,8 +105,7 @@ YouTube has probably changed something. Update yt-dlp from **Settings > Updates*
 
 Clipsox has no accounts and no tracking of its own. It connects to YouTube for searches, previews and downloads, and to [lrclib.net](https://lrclib.net) when you look for lyrics, which sends the song's title and artist.
 
-<details>
-<summary><b>Turning on automatic updates</b></summary>
+## Turning on automatic updates
 
 They're off until the app has somewhere online to get them from.
 
@@ -125,8 +124,6 @@ They're off until the app has somewhere online to get them from.
 
 > [!CAUTION]
 > Never share or commit `clipsox.key`. Anyone who has it can sign updates, and losing it means installed copies can't be updated.
-
-</details>
 
 ## Built with
 
