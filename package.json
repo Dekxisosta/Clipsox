@@ -1,6 +1,7 @@
 {
   "name": "clipsox",
   "private": true,
+  "license": "MIT",
   "version": "0.3.0",
   "scripts": {
     "dev": "tauri dev",

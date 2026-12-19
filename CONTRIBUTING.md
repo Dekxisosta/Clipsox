@@ -61,3 +61,7 @@ For anything large, open an issue first so we can agree on it before you spend t
 
 > [!CAUTION]
 > Never commit installers, signing keys (`*.key`) or anything from `src-tauri/bin`. They're ignored by Git, so don't force them in.
+
+## License
+
+By contributing, you agree that your work is shared under the [MIT license](LICENSE).

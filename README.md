@@ -7,6 +7,7 @@
 **Save YouTube videos and music, play them, and edit sound, all in one Windows app.**
 
 [![Version](https://img.shields.io/github/package-json/v/Dekxisosta/Clipsox?style=flat-square&label=version&color=232428)](package.json)
+[![License](https://img.shields.io/github/license/Dekxisosta/Clipsox?style=flat-square&color=232428)](LICENSE)
 ![Platform](https://img.shields.io/badge/platform-Windows-232428?style=flat-square)
 [![Tauri](https://img.shields.io/badge/Tauri-2-232428?style=flat-square&logo=tauri&logoColor=white)](https://v2.tauri.app)
 [![Rust](https://img.shields.io/badge/Rust-2021-232428?style=flat-square&logo=rust&logoColor=white)](https://www.rust-lang.org)
@@ -128,3 +129,7 @@ They're off until the app has somewhere online to get them from.
 ## Built with
 
 [Tauri](https://tauri.app), [yt-dlp](https://github.com/yt-dlp/yt-dlp), [FFmpeg](https://ffmpeg.org), [Deno](https://deno.com), [Lofty](https://github.com/Serial-ATA/lofty-rs) and [LRCLIB](https://lrclib.net).
+
+## License
+
+[MIT](LICENSE). The tools an installer includes, such as yt-dlp and FFmpeg, keep their own licenses.
