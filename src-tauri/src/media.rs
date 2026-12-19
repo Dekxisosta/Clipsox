@@ -11,7 +11,7 @@ use std::{
     process::Stdio,
     sync::Mutex,
     thread,
-    time::{SystemTime, UNIX_EPOCH},
+    time::{Duration, SystemTime, UNIX_EPOCH},
 };
 use tauri::{AppHandle, Emitter, Manager};
 
@@ -138,14 +138,60 @@ pub fn kind(path: &Path) -> Option<&'static str> {
     }
 }
 
-/// A small picture for a file: its cover art, or a frame from near the start.
-pub fn thumbnail(app: &AppHandle, path: &Path) -> Result<PathBuf, String> {
+/// Names something kept in the cache for a file. It changes whenever the file does.
+fn cache_key(path: &Path) -> Result<String, String> {
     use std::hash::{DefaultHasher, Hash, Hasher};
-    let facts = file_facts(path).ok_or("missing")?;
+    let facts = file_facts(path).ok_or("That file has been moved or deleted.")?;
     let mut h = DefaultHasher::new();
     (&facts.path, facts.modified, facts.size).hash(&mut h);
+    Ok(format!("{:x}", h.finish()))
+}
+
+pub fn is_gif(path: &Path) -> bool {
+    path.extension().is_some_and(|e| e.eq_ignore_ascii_case("gif"))
+}
+
+/// H.264 can't have an odd width or height, but GIFs often do.
+const EVEN_SIZE: &str = "scale=trunc(iw/2)*2:trunc(ih/2)*2";
+
+/// The file the player should open. A GIF can't be paused or searched through
+/// in a web page, so it gets a hidden video copy.
+pub fn playable(app: &AppHandle, path: &Path) -> Result<PathBuf, String> {
+    const KEEP: Duration = Duration::from_secs(7 * 24 * 3600);
+    static ONE_AT_A_TIME: Mutex<()> = Mutex::new(());
+    if !is_gif(path) {
+        return Ok(path.to_path_buf());
+    }
+    let dir = app.path().app_cache_dir().map_err(|e| e.to_string())?.join("gifs");
+    let out = dir.join(format!("{}.mp4", cache_key(path)?));
+    let _turn = ONE_AT_A_TIME.lock().unwrap_or_else(|e| e.into_inner());
+    if out.exists() {
+        return Ok(out);
+    }
+    fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
+    for old in fs::read_dir(&dir).into_iter().flatten().flatten() {
+        let age = old.metadata().and_then(|m| m.modified()).ok().and_then(|t| t.elapsed().ok());
+        if age.is_some_and(|a| a > KEEP) {
+            let _ = fs::remove_file(old.path());
+        }
+    }
+    finish(&out, |temp| {
+        let made = command("ffmpeg")
+            .args(["-v", "error", "-nostdin", "-y", "-i"])
+            .arg(path)
+            .args(["-c:v", "libx264", "-preset", "veryfast", "-crf", "16", "-pix_fmt", "yuv420p"])
+            .args(["-vf", EVEN_SIZE, "-movflags", "+faststart"])
+            .arg(temp)
+            .output()
+            .map_err(|e| format!("Couldn't start ffmpeg: {e}"))?;
+        if made.status.success() { Ok(()) } else { Err("That GIF couldn't be opened.".into()) }
+    })
+}
+
+/// A small picture for a file: its cover art, or a frame from near the start.
+pub fn thumbnail(app: &AppHandle, path: &Path) -> Result<PathBuf, String> {
     let dir = app.path().app_cache_dir().map_err(|e| e.to_string())?.join("thumbs");
-    let out = dir.join(format!("{:x}.jpg", h.finish()));
+    let out = dir.join(format!("{}.jpg", cache_key(path)?));
     if !out.exists() {
         fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
         // Asking to start at 0 would skip cover art, so only seek when there's a reason to.
@@ -381,27 +427,37 @@ pub fn convert(app: &AppHandle, id: u64, c: &Convert) -> Result<PathBuf, String>
     if to_video && info.video.is_none() {
         return Err("That file has no picture, so it can only become audio.".into());
     }
+    if !to_video && info.audio.is_none() {
+        return Err("That file has no sound.".into());
+    }
     let start = c.start.unwrap_or(0.0).max(0.0);
     let end = c.end.unwrap_or(info.duration).min(info.duration);
     if end <= start {
         return Err("The end time has to be after the start time.".into());
     }
     let trimmed = start > 0.0 || end < info.duration;
+    let stem = c.path.file_stem().unwrap_or_default().to_string_lossy();
+    let stem = if trimmed { format!("{stem} (cut)") } else { stem.into_owned() };
+    let out = free_path(&c.folder, &stem, &c.format);
+    if c.format == "gif" {
+        // A GIF keeps its size. A video is far bigger than a GIF should be.
+        let (width, fps) = if is_gif(&c.path) { (1280, 25) } else { (480, 15) };
+        return write_gif(app, id, &c.path, (start, end - start), width, fps, &out);
+    }
 
     let mut args = vec!["-ss".into(), start.to_string(), "-t".into(), (end - start).to_string()];
     args.extend(["-i".into(), c.path.to_string_lossy().into_owned()]);
     args.extend(encoder(&c.format, c.quality)?);
     if !to_video {
         args.push("-vn".into());
+    } else if is_gif(&c.path) {
+        args.extend(strings(&["-vf", EVEN_SIZE]));
     } else if !trimmed && (c.format == "mkv" || (c.format == "mp4" && info.video.as_deref() == Some("h264"))) {
         args.extend(strings(&["-c:v", "copy"])); // already fits, so keep it untouched
     }
     if c.even_volume && info.audio.is_some() {
         args.extend(strings(&["-af", EVEN_VOLUME, "-ar", "48000"]));
     }
-    let stem = c.path.file_stem().unwrap_or_default().to_string_lossy();
-    let stem = if trimmed { format!("{stem} (cut)") } else { stem.into_owned() };
-    let out = free_path(&c.folder, &stem, &c.format);
     finish(&out, |temp| {
         args.push(temp.to_string_lossy().into_owned());
         ffmpeg(app, id, &args, &c.folder, end - start, (0.0, 1.0))
@@ -478,6 +534,9 @@ pub fn compress(app: &AppHandle, id: u64, path: &Path, folder: &Path, mb: f64) -
         });
     }
 
+    if is_gif(path) {
+        return shrink_gif(app, id, path, &info, bytes, &free_path(folder, &stem, "gif"));
+    }
     let out = free_path(folder, &stem, "mp4");
     let log = std::env::temp_dir().join(format!("clipsox-pass-{id}"));
     let result = finish(&out, |temp| {
@@ -510,6 +569,29 @@ pub fn compress(app: &AppHandle, id: u64, path: &Path, folder: &Path, mb: f64) -
     result
 }
 
+/// Makes a GIF smaller until it fits, by shrinking its picture.
+fn shrink_gif(app: &AppHandle, id: u64, path: &Path, info: &MediaInfo, bytes: f64, out: &Path) -> Result<PathBuf, String> {
+    let mut width = info.width as f64;
+    let mut size = info.size as f64;
+    finish(out, |temp| {
+        for attempt in 0..5 {
+            // The size follows the picture's area, so the width goes by its square root.
+            width *= (bytes / size).sqrt().min(1.0) * 0.95;
+            if width < 80.0 {
+                break;
+            }
+            let from = attempt as f64 / 5.0;
+            let args = gif_args(path, (0.0, info.duration), width as u32, 15, temp);
+            ffmpeg(app, id, &args, out.parent().unwrap_or(Path::new(".")), info.duration, (from, from + 0.2))?;
+            size = fs::metadata(temp).map_err(|e| e.to_string())?.len() as f64;
+            if size <= bytes {
+                return Ok(());
+            }
+        }
+        Err("It's too long to fit. Pick a bigger size, cut it first, or convert it to MP4.".into())
+    })
+}
+
 #[derive(Deserialize)]
 pub struct Gif {
     path: PathBuf,
@@ -529,23 +611,41 @@ pub fn gif(app: &AppHandle, id: u64, g: &Gif) -> Result<PathBuf, String> {
     if length <= 0.0 {
         return Err("The end time has to be after the start time.".into());
     }
-    if length > 60.0 {
-        return Err("GIFs get enormous, so keep it under a minute.".into());
-    }
-    let filter = format!(
-        "fps={},scale='min({},iw)':-2:flags=lanczos,split[a][b];[a]palettegen=stats_mode=diff[p];[b][p]paletteuse=dither=bayer:bayer_scale=4",
-        g.fps.clamp(5, 30),
-        g.width.clamp(120, 1280)
-    );
     let stem = g.path.file_stem().unwrap_or_default().to_string_lossy();
     let out = free_path(&g.folder, &stem, "gif");
-    finish(&out, |temp| {
-        let args = strings(&[
-            "-ss", &g.start.to_string(), "-t", &length.to_string(), "-i", &g.path.to_string_lossy(),
-            "-an", "-filter_complex", &filter, &temp.to_string_lossy(),
-        ]);
-        ffmpeg(app, id, &args, &g.folder, length, (0.0, 1.0))
+    write_gif(app, id, &g.path, (g.start, length), g.width, g.fps, &out)
+}
+
+/// Turns a finished download into a GIF, leaving only that behind.
+pub fn become_gif(app: &AppHandle, id: u64, path: &Path, width: u32) -> Result<PathBuf, String> {
+    let length = info(path)?.duration;
+    let out = write_gif(app, id, path, (0.0, length), width, 15, &path.with_extension("gif"))?;
+    fs::remove_file(path).map_err(|e| e.to_string())?;
+    Ok(out)
+}
+
+/// `part` is where to start and how long to go on for, in seconds.
+fn write_gif(app: &AppHandle, id: u64, path: &Path, part: (f64, f64), width: u32, fps: u32, out: &Path) -> Result<PathBuf, String> {
+    // A little over, because cuts land on the nearest frame. A GIF may be any length already.
+    if part.1 > 61.0 && !is_gif(path) {
+        return Err("GIFs get enormous, so keep it under a minute.".into());
+    }
+    finish(out, |temp| {
+        let args = gif_args(path, part, width, fps, temp);
+        ffmpeg(app, id, &args, out.parent().unwrap_or(Path::new(".")), part.1, (0.0, 1.0))
     })
+}
+
+fn gif_args(path: &Path, (start, length): (f64, f64), width: u32, fps: u32, out: &Path) -> Vec<String> {
+    let filter = format!(
+        "fps={},scale='min({},iw)':-2:flags=lanczos,split[a][b];[a]palettegen=stats_mode=diff[p];[b][p]paletteuse=dither=bayer:bayer_scale=4",
+        fps.clamp(5, 30),
+        width.clamp(80, 1280)
+    );
+    strings(&[
+        "-ss", &start.to_string(), "-t", &length.to_string(), "-i", &path.to_string_lossy(),
+        "-an", "-filter_complex", &filter, &out.to_string_lossy(),
+    ])
 }
 
 /// Adds lyrics to a song's tags, and beside it as .lrc when they're timed.

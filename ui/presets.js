@@ -21,6 +21,7 @@ function apply({ name, values }) {
   if (kind.disabled) return toast("This has no video to save.");
   kind.checked = true;
   change(kind); // refills the formats, which refill the qualities
+  if (![...$("format").options].some((o) => o.value === values.format)) return toast(`${values.format.toUpperCase()} only works for a single video.`);
   $("format").value = values.format;
   change($("format"));
   if (values.quality) {

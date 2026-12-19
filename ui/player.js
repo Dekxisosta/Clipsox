@@ -1,6 +1,6 @@
 // The player for saved files: its queue, its views, and its controls.
 
-import { $, el, invoke, clamp, clock, fileUrl, convertFileSrc, isVideoFile, load, save, stem, toast, openMenu, baseName } from "./util.js";
+import { $, el, invoke, clamp, clock, fileUrl, convertFileSrc, isGif, isVideoFile, load, save, stem, toast, openMenu, baseName } from "./util.js";
 import { closePreview } from "./preview.js";
 import { onGo, page, setUpTabs } from "./nav.js";
 import { alwaysRoll } from "./roll.js";
@@ -17,6 +17,7 @@ let list = []; // { path }, in playing order
 let inOrder = []; // the same entries, before shuffling
 let index = 0;
 let loaded = ""; // the file in the player right now
+let cameByItself = false; // the queue moved on to this file, rather than someone choosing it
 let shuffled = false;
 let view = ""; // "default", "theater", "full", "mini", "popout", or "" when closed
 let beforeFull = "default";
@@ -100,11 +101,16 @@ function back() {
 function ended() {
   setSpot(loaded, 0);
   if (sleep?.end) return setSleep(null);
-  const to = repeat() === "one" ? index : neighbour(1);
+  // GIFs go round and round, unless the queue is just passing through.
+  const loops = repeat() === "one" || (isGif(loaded) && repeat() === "none" && !cameByItself);
+  const to = loops ? index : neighbour(1);
   if (to === index) {
     media.currentTime = 0;
     media.play();
-  } else if (to >= 0) start(to);
+  } else if (to >= 0) {
+    start(to);
+    cameByItself = true;
+  }
 }
 
 const SHOWN = 200;
@@ -145,6 +151,7 @@ function renderQueue() {
 /** Plays the file at a place in the queue. `from` reopens one at a time, after it changed. */
 async function start(i, playing = true, from = null) {
   rememberSpot();
+  cameByItself = false;
   index = i;
   const entry = list[i];
   const file = (loaded = entry.path);

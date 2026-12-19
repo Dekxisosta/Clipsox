@@ -1,15 +1,15 @@
 // Converting, cutting, compressing and making GIFs from files on this PC.
 
 import { $, el, invoke, baseName, clock, fileSize, fileUrl, fillSelect, fineClock, folderOf, parseClock, showError, startTask } from "./util.js";
-import { VIDEO_FORMATS, AUDIO_FORMATS, settings } from "./settings.js";
+import { VIDEO_FORMATS, AUDIO_FORMATS, GIF, settings } from "./settings.js";
 import { setUpTabs } from "./nav.js";
 import { getWave, trimmer } from "./wave.js";
 import { playFiles } from "./player.js";
 
 const TOOLS = {
-  "tool-convert": { title: "Convert", text: "Change videos and songs to another format. Pick an audio format to keep only the sound.", run: "Convert" },
-  "tool-cut": { title: "Cut", text: "Keep only part of a video or song.", run: "Save the cut" },
-  "tool-compress": { title: "Compress", text: "Shrink files to fit a size limit. Videos may get a smaller picture.", run: "Compress" },
+  "tool-convert": { title: "Convert", text: "Change videos, songs and GIFs to another format. Pick an audio format to keep only the sound.", run: "Convert" },
+  "tool-cut": { title: "Cut", text: "Keep only part of a video, song or GIF.", run: "Save the cut" },
+  "tool-compress": { title: "Compress", text: "Shrink files to fit a size limit. Videos and GIFs may get a smaller picture.", run: "Compress" },
   "tool-gif": { title: "Make a GIF", text: "Turn part of a video into a GIF, up to a minute long.", run: "Make GIF" },
 };
 const ONE_AT_A_TIME = ["tool-cut", "tool-gif"];
@@ -26,7 +26,7 @@ export async function addToTools(paths, which) {
   showError($("tool-error"));
   const known = new Set(files.map((f) => f.info.path));
   const infos = await invoke("media_infos", { paths: paths.filter((p) => !known.has(p)) });
-  if (!infos.length && !paths.some((p) => known.has(p))) return showError($("tool-error"), "Those aren't video or audio files.");
+  if (!infos.length && !paths.some((p) => known.has(p))) return showError($("tool-error"), "Those aren't video, audio or GIF files.");
   infos.forEach(addFile);
   select(files.find((f) => f.info.path === paths.at(-1)) ?? files.at(-1));
 }
@@ -57,7 +57,7 @@ function idle(file, message) {
   if (ONE_AT_A_TIME.includes(tool) && files.length > 1) buttons.unshift(el("button", { textContent: "Use this", onclick: () => select(file) }));
   if (file.out) {
     buttons.unshift(
-      ...(/\.gif$/i.test(file.out) ? [] : [el("button", { textContent: "Play", onclick: () => playFiles([file.out]) })]),
+      el("button", { textContent: "Play", onclick: () => playFiles([file.out]) }),
       el("button", { textContent: "Show in folder", onclick: () => invoke("reveal", { path: file.out }) }));
   }
   file.actions.replaceChildren(...buttons);
@@ -111,10 +111,10 @@ function setTimes(start, end) {
 }
 
 function fillFormats() {
-  if (tool !== "tool-cut") return fillSelect($("tool-format"), [...VIDEO_FORMATS, ...AUDIO_FORMATS], $("tool-format").value || "mp3");
+  if (tool !== "tool-cut") return fillSelect($("tool-format"), [...VIDEO_FORMATS, GIF, ...AUDIO_FORMATS], $("tool-format").value || "mp3");
   // Cutting keeps the file's own format where it can.
   const own = current?.info.name.split(".").pop().toLowerCase();
-  const formats = current && !current.info.video ? AUDIO_FORMATS : [...VIDEO_FORMATS, ...AUDIO_FORMATS];
+  const formats = current && !current.info.video ? AUDIO_FORMATS : [...VIDEO_FORMATS, GIF, ...AUDIO_FORMATS];
   fillSelect($("tool-format"), formats, own);
 }
 

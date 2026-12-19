@@ -1,6 +1,6 @@
 // Things you can do to a saved file, wherever it's shown.
 
-import { invoke, isVideoFile, openMenu, stem, toast } from "./util.js";
+import { invoke, isVideoFile, isGif, openMenu, stem, toast } from "./util.js";
 import { settings, set } from "./settings.js";
 import { confirm, ask } from "./dialogs.js";
 import { go } from "./nav.js";
@@ -90,9 +90,8 @@ export function fileActions(button, path, queue = true) {
       ["Cut", send("tools", addToTools, path, "tool-cut")],
       ["Convert", send("tools", addToTools, path, "tool-convert")],
       ["Compress", send("tools", addToTools, path, "tool-compress")],
-      ...(video ? [["Make a GIF", send("tools", addToTools, path, "tool-gif")]] : []),
-      ["Add to joiner", send("joiner", addToJoiner, path)],
-      ["Add to editor", send("editor", addToEditor, path)],
+      ...(video ? [[isGif(path) ? "Trim or resize the GIF" : "Make a GIF", send("tools", addToTools, path, "tool-gif")]] : []),
+      ...(isGif(path) ? [] : [["Add to joiner", send("joiner", addToJoiner, path)], ["Add to editor", send("editor", addToEditor, path)]]),
     ])],
     ...(video ? [] : [["Song details…", () => editDetails(path)], ["Find lyrics", () => openLyrics(path)]]),
     ["Rename…", () => renameFile(path)],

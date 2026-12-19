@@ -27,12 +27,12 @@
 
 | | |
 |---|---|
-| **Download** | Search or paste links. Video as MP4, MKV or WebM; audio as MP3, M4A, Opus, FLAC or WAV. Playlists, trimming, subtitles, live recording, presets and a queue that can wait until later. |
+| **Download** | Search or paste links. Video as MP4, MKV, WebM or GIF; audio as MP3, M4A, Opus, FLAC or WAV. Playlists, trimming, subtitles, live recording, presets and a queue that can wait until later. |
 | **Follow** | Keep up with channels and playlists, and optionally save new uploads by themselves. |
-| **Library and player** | Playlists, favorites, history, shuffle, repeat and speed. Default, theater, mini, pop-out and full screen views. Synced lyrics and subtitles. |
+| **Library and player** | Playlists, favorites, history, shuffle, repeat and speed. Default, theater, mini, pop-out and full screen views. Synced lyrics and subtitles. Plays GIFs too. |
 | **Editor** | Layer tracks, record a microphone or the computer's sound, add effects, and export the mix. |
 | **Joiner** | Join songs into one MP3, with trimming, fades, pitch and silence removal. |
-| **Tools** | Convert, cut, compress to a size, and make GIFs. |
+| **Tools** | Convert, cut, compress to a size, and make, trim and shrink GIFs. |
 
 > [!NOTE]
 > Following, schedules and automatic downloads only happen while Clipsox is running. "Keep running when I close the window" in Settings keeps it going by the clock.

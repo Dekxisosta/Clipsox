@@ -130,7 +130,7 @@ fn pick_files(app: AppHandle, kind: String) -> Vec<PathBuf> {
         dialog.add_filter("Clipsox project", &["clipsox"]).blocking_pick_file().map(|f| vec![f])
     } else {
         // Video is allowed for "audio" too, since its sound can be used.
-        let name = if kind == "audio" { "Audio, or video with sound" } else { "Video and audio" };
+        let name = if kind == "audio" { "Audio, or video with sound" } else { "Video, audio and GIFs" };
         dialog.add_filter(name, &media).blocking_pick_files()
     };
     picked.into_iter().flatten().filter_map(|f| f.into_path().ok()).collect()
@@ -170,13 +170,16 @@ fn open_media(app: AppHandle, path: PathBuf) -> Result<(), String> {
     app.opener().open_path(path.to_string_lossy(), None::<&str>).map_err(|e| e.to_string())
 }
 
-/// Lets the interface play one file. Nothing is readable until it's been through here.
-#[tauri::command]
-fn allow_media(app: AppHandle, path: PathBuf) -> Result<(), String> {
+/// Lets the interface play one file, and says which file to open for it.
+/// Nothing is readable until it's been through here.
+#[tauri::command(async)]
+fn allow_media(app: AppHandle, path: PathBuf) -> Result<PathBuf, String> {
     if !path.exists() || media::kind(&path).is_none() {
         return Err(GONE.into());
     }
-    app.asset_protocol_scope().allow_file(path).map_err(|e| e.to_string())
+    let file = media::playable(&app, &path)?;
+    app.asset_protocol_scope().allow_file(&file).map_err(|e| e.to_string())?;
+    Ok(file)
 }
 
 #[tauri::command(async)]

@@ -62,7 +62,8 @@ export const describe = (v) =>
 export const baseName = (path) => path.split(/[\\/]/).pop();
 export const stem = (path) => baseName(path).replace(/\.[^.]+$/, "");
 export const folderOf = (path) => path.slice(0, -baseName(path).length);
-export const isVideoFile = (path) => /\.(mp4|mkv|webm|mov|avi|m4v)$/i.test(path);
+export const isVideoFile = (path) => /\.(mp4|mkv|webm|mov|avi|m4v|gif)$/i.test(path);
+export const isGif = (path) => /\.gif$/i.test(path);
 
 export function youtubeId(link) {
   let url;
@@ -162,8 +163,7 @@ export function startTask(command, args, onPercent = () => {}) {
 
 /** An address the page can play a file on this PC from. */
 export async function fileUrl(path) {
-  await invoke("allow_media", { path });
-  return convertFileSrc(path);
+  return convertFileSrc(await invoke("allow_media", { path }));
 }
 
 let probe;

@@ -205,7 +205,18 @@ fn run(app: AppHandle, request: Request, mut child: Child, temp: PathBuf) {
 fn complete(app: &AppHandle, request: &Request, main: &Path, temp: &Path) -> Update {
     let id = request.id;
     let out = temp.join("out");
-    if request.even_volume {
+    let mut main = main.to_path_buf();
+    if request.format == "gif" {
+        let _ = app.emit("download", Update::Processing { id });
+        match media::task(app, id, || media::become_gif(app, id, &main, request.quality)) {
+            Ok(gif) => main = gif,
+            Err(e) if e == "Cancelled" => {
+                remove(temp);
+                return Update::Stopped { id };
+            }
+            Err(e) => return Update::Failed { id, message: format!("Couldn't make the GIF: {e}") },
+        }
+    } else if request.even_volume {
         let _ = app.emit("download", Update::Processing { id });
         let evened = media::task(app, id, || {
             for file in fs::read_dir(&out).map_err(|e| e.to_string())?.flatten() {
@@ -224,7 +235,7 @@ fn complete(app: &AppHandle, request: &Request, main: &Path, temp: &Path) -> Upd
             Ok(()) => {}
         }
     }
-    match deliver(&out, main, &request.folder, request.split_chapters) {
+    match deliver(&out, &main, &request.folder, request.split_chapters) {
         Ok(path) => {
             remove(temp);
             Update::Done { id, path }

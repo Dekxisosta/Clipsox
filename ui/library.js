@@ -1,6 +1,6 @@
 // Browsing what's been saved.
 
-import { $, el, invoke, convertFileSrc, baseName, fileSize, isVideoFile, openMenu, stem, toast } from "./util.js";
+import { $, el, invoke, convertFileSrc, baseName, fileSize, isGif, isVideoFile, openMenu, stem, toast } from "./util.js";
 import { settings, onSetting } from "./settings.js";
 import { onPage, page } from "./nav.js";
 import { onSaved } from "./downloads.js";
@@ -122,7 +122,7 @@ function render() {
   const all = inPlace();
   shown = all
     .filter((f) => words.every((w) => f.name.toLowerCase().includes(w)))
-    .filter((f) => !kind || isVideoFile(f.name) === (kind === "video"));
+    .filter((f) => !kind || kind === (isGif(f.name) ? "gif" : isVideoFile(f.name) ? "video" : "audio"));
   $("lib-title").textContent = playlist(place)?.name ?? PLACES.find(([id]) => id === place)[1];
   $("lib-sort").hidden = !["all", "favorites"].includes(place);
   $("lib-list-more").hidden = !playlist(place);

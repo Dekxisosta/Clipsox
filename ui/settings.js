@@ -2,6 +2,8 @@ import { $, el, invoke, load, save, showError, fillSelect, toast } from "./util.
 import { setUpTabs } from "./nav.js";
 
 export const VIDEO_FORMATS = [["mp4", "MP4"], ["mkv", "MKV"], ["webm", "WebM"]];
+export const GIF = ["gif", "GIF"];
+export const GIF_WIDTHS = [[800, "800 px wide"], [640, "640 px wide"], [480, "480 px wide"], [320, "320 px wide"]];
 export const AUDIO_FORMATS = [["mp3", "MP3"], ["m4a", "M4A"], ["opus", "Opus"], ["flac", "FLAC"], ["wav", "WAV"]];
 export const HEIGHTS = [2160, 1440, 1080, 720, 480, 360];
 export const BITRATES = [[320, "320 kbps"], [192, "192 kbps"], [128, "128 kbps"]];

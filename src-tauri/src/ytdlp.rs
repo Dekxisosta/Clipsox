@@ -61,7 +61,7 @@ pub struct Request {
     pub url: String,
     pub folder: std::path::PathBuf,
     pub format: String,
-    /// A resolution for video, a bitrate in kbps for mp3, otherwise unused.
+    /// A resolution for video, a width for gif, a bitrate in kbps for mp3, otherwise unused.
     pub quality: u32,
     pub filename: String,
     /// Seconds. No end means "to the end of the video".
@@ -306,11 +306,17 @@ pub fn download_args(r: &Request) -> Result<Vec<String>, String> {
     let mut args: Vec<String> = vec![];
     let mut add = |list: &[&str]| args.extend(list.iter().map(|s| s.to_string()));
 
-    let is_video = matches!(r.format.as_str(), "mp4" | "mkv" | "webm");
+    // A GIF starts as an MP4, and is turned into one once it's here.
+    let gif = r.format == "gif";
+    let container = if gif { "mp4" } else { r.format.as_str() };
+    let is_video = matches!(container, "mp4" | "mkv" | "webm");
+    if gif && r.end.is_some_and(|e| e - r.start.unwrap_or(0.0) > 60.0) {
+        return Err("GIFs can be up to a minute long.".into());
+    }
     match r.format.as_str() {
         // Closest resolution first, then H.264/AAC where it exists because it
         // plays everywhere. Above 1080p YouTube only offers VP9 or AV1.
-        "mp4" => add(&["-S", &format!("res:{q},fps,vcodec:h264,acodec:aac")]),
+        "mp4" | "gif" => add(&["-S", &format!("res:{q},fps,vcodec:h264,acodec:aac")]),
         "mkv" => add(&["-S", &format!("res:{q},fps")]),
         "webm" => add(&["-S", &format!("res:{q},fps"), "-f", "bv[ext=webm]+ba[ext=webm]/b[ext=webm]"]),
         "mp3" => add(&["-f", "ba/b", "--audio-quality", &format!("{q}K")]),
@@ -321,7 +327,7 @@ pub fn download_args(r: &Request) -> Result<Vec<String>, String> {
         other => return Err(format!("Unknown format: {other}")),
     }
     if is_video {
-        add(&["--merge-output-format", &r.format, "--remux-video", &r.format]);
+        add(&["--merge-output-format", container, "--remux-video", container]);
     } else {
         add(&["-x", "--audio-format", &r.format]);
         if r.format != "wav" {
@@ -329,7 +335,7 @@ pub fn download_args(r: &Request) -> Result<Vec<String>, String> {
         }
     }
 
-    if is_video && !r.subtitles.is_empty() {
+    if is_video && !gif && !r.subtitles.is_empty() {
         let lang = &r.sub_lang;
         if lang.is_empty() || !lang.chars().all(|c| c.is_ascii_alphanumeric() || c == '-') {
             return Err("The subtitle language in Settings should be a code like en or pt-BR.".into());
@@ -356,7 +362,7 @@ pub fn download_args(r: &Request) -> Result<Vec<String>, String> {
     if r.speed_limit > 0 {
         add(&["--limit-rate", &format!("{}K", r.speed_limit)]);
     }
-    if r.split_chapters {
+    if r.split_chapters && !gif {
         add(&["--split-chapters"]);
     }
 
@@ -481,6 +487,14 @@ mod tests {
         assert!(a.contains("*65-130"));
         assert!(a.contains(r"--parse-metadata  AC\: 100%%: %(meta_artist)s"));
         assert!(a.contains("%(meta_title,title).150B (1m05s-2m10s).%(ext)s"));
+    }
+
+    #[test]
+    fn gifs_come_down_as_short_videos() {
+        let gif = |end| Request { format: "gif".into(), quality: 480, start: Some(10.0), end: Some(end), split_chapters: true, ..Default::default() };
+        let a = args(gif(20.0));
+        assert!(a.contains("res:480") && a.contains("--remux-video mp4") && !a.contains("--split-chapters"));
+        assert!(download_args(&gif(90.0)).is_err());
     }
 
     #[test]
