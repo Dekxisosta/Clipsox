@@ -1,0 +1,11 @@
+node_modules/
+src-tauri/target/
+src-tauri/gen/
+src-tauri/bin/
+
+# Installers and update signing keys never belong in the repository
+*.exe
+*.msi
+*.key
+*.key.pub
+.env*

@@ -1,0 +1,655 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width">
+  <title>Clipsox</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header id="navbar">
+    <nav aria-label="Main">
+      <button type="button" data-page="home">Download<span id="nav-count" class="count" hidden></span></button>
+      <button type="button" data-page="follow">Following<span id="nav-new" class="count" hidden></span></button>
+      <button type="button" data-page="library">Library</button>
+      <button type="button" data-page="editor">Editor</button>
+      <button type="button" data-page="joiner">Joiner</button>
+      <button type="button" data-page="tools">Tools</button>
+    </nav>
+    <button type="button" data-page="settings">Settings</button>
+  </header>
+  <p id="tools-missing" class="notice" role="alert" hidden></p>
+
+  <!-- Download -->
+  <main class="page home" id="page-home">
+    <div class="column">
+      <form id="find">
+        <label for="url">Search YouTube or paste links</label>
+        <div class="row">
+          <input id="url" type="text" autocomplete="off" spellcheck="false"
+                 placeholder="Video name, or links to videos, playlists and channels">
+          <button id="find-btn" type="submit">Search</button>
+        </div>
+        <p id="find-error" class="error" role="alert" hidden></p>
+        <div id="copied" class="chips" role="status" hidden>
+          <span>You copied a YouTube link.</span>
+          <button type="button" id="copied-use">Open it</button>
+          <button type="button" id="copied-no">Dismiss</button>
+        </div>
+        <div id="recent" class="chips" hidden>
+          <span>Recent</span>
+          <span id="recent-list" class="chips"></span>
+          <button type="button" id="recent-clear" class="quiet">Clear</button>
+        </div>
+      </form>
+
+      <section id="found" aria-label="What was found" hidden>
+        <div id="video" class="card">
+          <button type="button" class="thumb" id="thumb"><img alt=""><span></span></button>
+          <div class="details">
+            <h1 id="title"></h1>
+            <p id="meta" class="muted"></p>
+            <p id="saved-before" class="badge" hidden>Saved before</p>
+            <div class="detail-actions">
+              <button type="button" id="video-later" class="quiet"></button>
+              <button type="button" id="whole-playlist" class="quiet">Show the whole playlist</button>
+            </div>
+            <p id="limited" class="muted" hidden>Some qualities may be missing. Updating yt-dlp in Settings usually fixes this.</p>
+          </div>
+        </div>
+
+        <div id="filters" class="options">
+          <select id="filter-length" aria-label="Length">
+            <option value="0">Any length</option>
+            <option value="1">Under 4 minutes</option>
+            <option value="3">4 to 20 minutes</option>
+            <option value="2">Over 20 minutes</option>
+          </select>
+          <select id="filter-date" aria-label="Upload date">
+            <option value="0">Any date</option>
+            <option value="2">Today</option>
+            <option value="3">This week</option>
+            <option value="4">This month</option>
+            <option value="5">This year</option>
+          </select>
+          <select id="filter-sort" aria-label="Order">
+            <option value="">Most relevant</option>
+            <option value="views">Most viewed</option>
+          </select>
+          <label class="check"><input type="checkbox" id="filter-live"> Live now</label>
+        </div>
+
+        <form id="options" class="card">
+          <div class="options">
+            <fieldset>
+              <legend class="sr">Type</legend>
+              <label><input type="radio" name="kind" value="video"><span>Video</span></label>
+              <label><input type="radio" name="kind" value="audio"><span>Audio</span></label>
+            </fieldset>
+            <select id="format" aria-label="Format"></select>
+            <select id="quality" aria-label="Quality"></select>
+            <button type="button" id="presets-btn" aria-haspopup="menu">Presets</button>
+            <button type="button" id="more-btn" aria-expanded="false" aria-controls="more">More options</button>
+            <button type="submit" id="download-btn">Download</button>
+          </div>
+          <div id="more" hidden>
+            <div id="trim">
+              <p class="field-label">Cut: drag the ends to keep only part of it</p>
+              <div id="trim-bar"></div>
+              <div class="fields">
+                <label class="field">Start at <input type="text" id="start" placeholder="0:00"></label>
+                <label class="field">End at <input type="text" id="end"></label>
+              </div>
+            </div>
+            <div class="fields" id="tags">
+              <label class="field">Title <input type="text" id="tag-title"></label>
+              <label class="field">Artist <input type="text" id="tag-artist"></label>
+              <label class="field">Album <input type="text" id="tag-album" placeholder="None"></label>
+            </div>
+            <label class="field" id="subs-field">Subtitles
+              <select id="subtitles">
+                <option value="">None</option>
+                <option value="embed">Inside the video</option>
+                <option value="file">Separate .srt file</option>
+              </select>
+            </label>
+            <div class="checks">
+              <label class="check"><input type="checkbox" id="even"> Even out the volume</label>
+              <label class="check" id="lyrics-field"><input type="checkbox" id="lyrics"> Find lyrics and add them</label>
+              <label class="check" id="sponsors-field"><input type="checkbox" id="sponsors"> Cut out sponsor segments</label>
+              <label class="check" id="chapters-field"><input type="checkbox" id="chapters"> <span id="chapters-label"></span></label>
+              <label class="check"><input type="checkbox" id="save-thumb"> Save the thumbnail as a picture</label>
+              <label class="check"><input type="checkbox" id="save-desc"> Save the description as text</label>
+            </div>
+          </div>
+          <p id="save-to" class="muted"><span id="folder-label"></span> <span id="folder"></span>
+            <button id="folder-btn" type="button" class="quiet">Change</button></p>
+          <p id="options-error" class="error" role="alert" hidden></p>
+        </form>
+
+        <div id="results">
+          <div class="list-head">
+            <h2 id="results-title"></h2>
+            <button type="button" id="follow-this" class="quiet" hidden>Follow</button>
+            <label class="check"><input type="checkbox" id="select-all"> Select all</label>
+          </div>
+          <ul id="results-list"></ul>
+          <button type="button" id="load-more" class="wide">Show more</button>
+        </div>
+      </section>
+
+      <div id="start-page">
+        <section id="start-new" hidden>
+          <div class="list-head"><h2>New from channels you follow</h2>
+            <button type="button" class="quiet" data-page="follow">See all</button></div>
+          <div class="grid"></div>
+        </section>
+        <section id="start-saved" hidden>
+          <div class="list-head"><h2>Recently saved</h2>
+            <button type="button" class="quiet" data-page="library">Open library</button></div>
+          <div class="grid"></div>
+        </section>
+      </div>
+    </div>
+
+    <div class="column side">
+      <aside id="ad" aria-label="Advertisement">
+        <div id="ad-card">
+          <div id="ad-backdrop" aria-hidden="true"><img alt=""></div>
+          <div>
+            <span class="tag">Ad</span>
+            <h2></h2>
+            <p></p>
+          </div>
+          <button type="button" id="ad-watch"><span></span></button>
+        </div>
+      </aside>
+
+      <section id="queue">
+        <div id="queue-tabs" class="tabs">
+          <button type="button" data-tab="downloads">Downloads</button>
+          <button type="button" data-tab="later">Watch later<span id="later-count" class="count" hidden></span></button>
+        </div>
+        <div id="downloads">
+          <div id="queue-tools" class="options">
+            <button type="button" id="resume-all" class="quiet" hidden>Resume all</button>
+            <button type="button" id="clear-finished" class="quiet" hidden>Clear finished</button>
+            <button type="button" id="schedule-btn" class="quiet" aria-expanded="false">Start later…</button>
+          </div>
+          <form id="schedule" class="row" hidden>
+            <label class="field-label" for="schedule-time">Hold new downloads until</label>
+            <input type="time" id="schedule-time" required>
+            <button type="submit">Hold</button>
+          </form>
+          <p id="held" class="notice" hidden><span></span> <button type="button" id="start-now">Start now</button></p>
+          <p id="empty" class="muted">Files you download show up here.</p>
+          <ul id="list"></ul>
+        </div>
+        <div id="later">
+          <p id="later-empty" class="muted">Press “Watch later” on a video to keep it here.</p>
+          <ul id="later-list"></ul>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <!-- Following -->
+  <main class="page split" id="page-follow" hidden>
+    <aside class="panel">
+      <h1>Following</h1>
+      <form id="follow-form">
+        <label class="field-label" for="follow-url">Channel or playlist link</label>
+        <input type="text" id="follow-url" spellcheck="false" autocomplete="off" placeholder="youtube.com/@name">
+        <button type="submit" id="follow-add" class="wide">Follow</button>
+        <p id="follow-error" class="error" role="alert" hidden></p>
+      </form>
+      <ul id="follow-list"></ul>
+    </aside>
+    <section class="content">
+      <div class="list-head">
+        <h2 id="uploads-title">New uploads</h2>
+        <span id="checked" class="muted"></span>
+        <button type="button" id="check-now">Check now</button>
+        <button type="button" id="uploads-all" hidden>Download all</button>
+        <button type="button" id="uploads-clear" class="quiet" hidden>Clear</button>
+      </div>
+      <p id="uploads-empty" class="muted">Follow a channel or playlist, and videos added from then on show up here.</p>
+      <div id="uploads" class="grid"></div>
+    </section>
+  </main>
+
+  <!-- Library -->
+  <main class="page split" id="page-library" hidden>
+    <aside class="panel strip" aria-label="Lists">
+      <h1>Library</h1>
+      <div id="lib-places"></div>
+      <h2>Playlists</h2>
+      <div id="lib-playlists"></div>
+      <button type="button" id="lib-new" class="quiet">New playlist</button>
+    </aside>
+    <section class="content">
+      <div class="list-head toolbar">
+        <h2 id="lib-title"></h2>
+        <button type="button" id="lib-play" class="solid">Play</button>
+        <button type="button" id="lib-shuffle">Shuffle</button>
+        <button type="button" id="lib-list-more" aria-haspopup="menu" hidden>Playlist…</button>
+      </div>
+      <div class="toolbar">
+        <input type="search" id="lib-search" placeholder="Find a file" aria-label="Find a file">
+        <select id="lib-kind" aria-label="Type">
+          <option value="">Everything</option>
+          <option value="video">Videos</option>
+          <option value="audio">Music and sound</option>
+        </select>
+        <select id="lib-sort" aria-label="Order">
+          <option value="new">Newest first</option>
+          <option value="old">Oldest first</option>
+          <option value="name">Name</option>
+          <option value="size">Largest first</option>
+        </select>
+        <button type="button" id="lib-select" aria-pressed="false">Select</button>
+        <button type="button" id="lib-refresh">Refresh</button>
+      </div>
+      <div id="lib-picked" class="toolbar notice" hidden>
+        <span id="lib-picked-note"></span>
+        <button type="button" id="picked-all" class="quiet">Select all</button>
+        <span class="gap"></span>
+        <button type="button" data-picked="play">Play</button>
+        <button type="button" data-picked="queue">Add to queue</button>
+        <button type="button" data-picked="favorite">Favorite</button>
+        <button type="button" data-picked="playlist">Add to playlist…</button>
+        <button type="button" data-picked="delete">Delete</button>
+      </div>
+      <p id="lib-note" class="muted"></p>
+      <div id="lib-grid" class="grid"></div>
+      <button type="button" id="lib-more" class="wide" hidden>Show more</button>
+    </section>
+  </main>
+
+  <!-- Editor -->
+  <main class="page" id="page-editor" hidden>
+    <div class="toolbar" id="ed-transport">
+      <button type="button" id="ed-start" title="Back to the start (Home)">Start</button>
+      <button type="button" id="ed-play" class="solid" title="Play or pause (Space)">Play</button>
+      <button type="button" id="ed-rec" title="Record (R)"><i class="dot" aria-hidden="true"></i><span>Record</span></button>
+      <select id="ed-source" aria-label="Record from"></select>
+      <label class="check"><input type="checkbox" id="ed-loop"> Loop</label>
+      <output id="ed-time">0:00.0</output>
+      <div id="ed-meter" aria-hidden="true"><i></i></div>
+      <span class="gap"></span>
+      <button type="button" id="ed-add">Add files</button>
+      <button type="button" id="ed-project">Project</button>
+      <button type="button" id="ed-export" class="solid">Export</button>
+    </div>
+    <div class="toolbar" id="ed-edit">
+      <button type="button" data-do="undo" title="Ctrl+Z">Undo</button>
+      <button type="button" data-do="redo" title="Ctrl+Y">Redo</button>
+      <button type="button" data-do="split" title="S">Split</button>
+      <button type="button" data-do="cut" title="Ctrl+X">Cut</button>
+      <button type="button" data-do="copy" title="Ctrl+C">Copy</button>
+      <button type="button" data-do="paste" title="Ctrl+V">Paste</button>
+      <button type="button" data-do="duplicate" title="Ctrl+D">Duplicate</button>
+      <button type="button" data-do="remove" title="Delete">Delete</button>
+      <button type="button" data-do="ripple" title="Shift+Delete">Delete and close gap</button>
+      <button type="button" id="ed-effects">Effects</button>
+      <span class="gap"></span>
+      <button type="button" data-do="zoomOut" aria-label="Zoom out" title="-">−</button>
+      <button type="button" data-do="zoomIn" aria-label="Zoom in" title="+">+</button>
+      <button type="button" data-do="fit">Fit</button>
+    </div>
+    <div id="ed-body">
+      <div id="ed-scroll">
+        <div id="ed-canvas">
+          <div id="ed-ruler"><div class="corner"><button type="button" id="ed-track" class="quiet">Add track</button></div><div class="lane"><canvas></canvas></div></div>
+          <div id="ed-tracks"></div>
+          <div id="ed-range" hidden></div>
+          <div id="ed-head"></div>
+        </div>
+        <div id="ed-empty">
+          <h2>Layer sounds on top of each other</h2>
+          <p class="muted">Add or drop audio files, or press Record. Each one gets its own track that you can move, cut and mix.</p>
+        </div>
+      </div>
+      <aside class="panel" id="ed-side">
+        <h2 id="ed-side-title">Clip</h2>
+        <p id="ed-side-empty" class="muted">Click a clip to change it. Drag across the ruler or an empty part of a track to select a stretch of time.</p>
+        <div id="ed-clip" hidden>
+          <label class="field">Name <input type="text" id="clip-name" maxlength="100"></label>
+          <label class="range">Volume <output></output><input type="range" id="clip-gain" min="0" max="300"></label>
+          <label class="field">Starts at (seconds) <input type="number" id="clip-start" min="0" step="0.1"></label>
+          <label class="field">Fade in (seconds) <input type="number" id="clip-in" min="0" step="0.1"></label>
+          <label class="field">Fade out (seconds) <input type="number" id="clip-out" min="0" step="0.1"></label>
+        </div>
+      </aside>
+    </div>
+    <p id="ed-status" class="muted" role="status"></p>
+  </main>
+
+  <!-- Joiner -->
+  <main class="page" id="page-joiner" hidden>
+    <div class="list-head toolbar">
+      <h1>Joiner</h1>
+      <button type="button" id="jn-clear" class="quiet" hidden>Start over</button>
+      <button type="button" id="jn-editor" hidden>Open in editor</button>
+      <button type="button" id="jn-add">Add files</button>
+      <button type="button" id="jn-save" class="solid" hidden>Save MP3</button>
+    </div>
+    <div id="jn-empty" class="drop">
+      <h2>Drop songs here to join them into one</h2>
+      <p class="muted">They start in the order they were downloaded. You can re-sort, drag to reorder, and edit each one.</p>
+      <button type="button" id="jn-choose" class="solid">Choose files</button>
+    </div>
+    <div id="jn-work" hidden>
+      <div class="column">
+        <div class="list-head">
+          <h2 id="jn-title"></h2>
+          <label class="inline">Sort by <select id="jn-sort"></select></label>
+        </div>
+        <ol id="jn-rows"></ol>
+      </div>
+      <div class="column side">
+        <div class="card" id="jn-player">
+          <label class="field">File name <span class="row"><input id="jn-name" type="text" value="joined" maxlength="120" spellcheck="false"><span>.mp3</span></span></label>
+          <p id="jn-sub" class="muted"></p>
+          <div id="jn-wave"><canvas class="wave"></canvas><div id="jn-segments"></div><div id="jn-head"></div><p id="jn-status" class="muted"></p></div>
+          <div class="row">
+            <button type="button" id="jn-play" class="solid">Play</button>
+            <span id="jn-time" class="muted"></span>
+            <input type="range" id="jn-volume" min="0" max="100" value="100" aria-label="Volume">
+          </div>
+          <p id="jn-silence" class="muted"></p>
+          <label class="inline">Dead air is below
+            <select id="jn-thresh">
+              <option value="-40">−40 dB (strict)</option>
+              <option value="-50" selected>−50 dB</option>
+              <option value="-60">−60 dB (near silence)</option>
+            </select></label>
+          <div id="jn-dirty" class="notice" hidden>
+            <p>Changes aren’t in the audio yet.</p>
+            <button type="button" id="jn-apply" class="solid">Apply changes</button>
+          </div>
+          <div id="jn-progress" hidden><p class="muted"></p><div class="bar"><div></div></div><button type="button" class="quiet">Cancel</button></div>
+          <audio id="jn-audio"></audio>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <!-- Tools -->
+  <main class="page split" id="page-tools" hidden>
+    <aside class="panel" id="tool-tabs">
+      <h1>Tools</h1>
+      <button type="button" data-tab="tool-convert">Convert</button>
+      <button type="button" data-tab="tool-cut">Cut</button>
+      <button type="button" data-tab="tool-compress">Compress</button>
+      <button type="button" data-tab="tool-gif">Make a GIF</button>
+    </aside>
+    <section class="content">
+      <div class="list-head"><h2 id="tool-title"></h2><button type="button" id="tool-add">Choose files</button></div>
+      <p id="tool-text" class="muted"></p>
+      <ul id="tool-files"></ul>
+      <div id="tool-preview" hidden>
+        <video id="tool-video" controls></video>
+        <div id="tool-trim"></div>
+        <div class="fields">
+          <label class="field">Start <input type="text" id="tool-start"></label>
+          <label class="field">End <input type="text" id="tool-end"></label>
+          <button type="button" id="tool-start-here">Start at playhead</button>
+          <button type="button" id="tool-end-here">End at playhead</button>
+        </div>
+      </div>
+      <div class="options" id="tool-options">
+        <div id="tool-convert" class="options">
+          <label class="check"><input type="checkbox" id="tool-even"> Even out the volume</label>
+        </div>
+        <div id="tool-cut" class="options"></div>
+        <select id="tool-format" aria-label="Format"></select>
+        <div id="tool-compress" class="options">
+          <label class="inline">Fit under <select id="tool-mb">
+            <option value="10">10 MB (Discord)</option>
+            <option value="8">8 MB</option>
+            <option value="25">25 MB (email)</option>
+            <option value="50">50 MB</option>
+            <option value="100">100 MB</option>
+          </select></label>
+        </div>
+        <div id="tool-gif" class="options">
+          <label class="inline">Width <select id="tool-width"><option>320</option><option selected>480</option><option>640</option><option>800</option></select></label>
+          <label class="inline">Frames a second <select id="tool-fps"><option>10</option><option selected>15</option><option>24</option></select></label>
+        </div>
+        <button type="button" id="tool-run" class="solid">Convert</button>
+      </div>
+      <p id="tool-error" class="error" role="alert" hidden></p>
+      <p class="muted">New files are saved next to the originals, which stay as they are.</p>
+    </section>
+  </main>
+
+  <!-- Settings -->
+  <main class="page split" id="page-settings" hidden>
+    <aside class="panel" id="settings-tabs">
+      <h1>Settings</h1>
+      <button type="button" data-tab="set-general">General</button>
+      <button type="button" data-tab="set-downloads">Downloads</button>
+      <button type="button" data-tab="set-formats">Formats</button>
+      <button type="button" data-tab="set-follow">Following</button>
+      <button type="button" data-tab="set-browser">Browser button</button>
+      <button type="button" data-tab="set-updates">Updates</button>
+    </aside>
+    <section class="content">
+      <div id="set-general">
+        <h2>General</h2>
+        <label class="setting">Theme
+          <select data-setting="theme">
+            <option value="system">Same as Windows</option>
+            <option value="dark">Dark</option>
+            <option value="light">Light</option>
+          </select></label>
+        <label class="setting">Offer to open YouTube links I copy
+          <input type="checkbox" data-setting="clipboard"></label>
+        <label class="setting">Notify me when downloads finish
+          <input type="checkbox" data-setting="notify"></label>
+        <label class="setting">Ask before deleting files
+          <input type="checkbox" data-setting="askDelete"></label>
+        <label class="setting"><span>Keep running when I close the window
+          <small>Downloads, schedules and followed channels carry on. Open or quit Clipsox from its icon by the clock.</small></span>
+          <input type="checkbox" data-setting="tray"></label>
+        <div class="setting"><span>Backup <small>Settings, playlists, favorites and followed channels, in one file. Your videos and music aren't in it.</small></span>
+          <span class="options"><button type="button" id="backup-save">Save a backup</button><button type="button" id="backup-load">Restore</button></span></div>
+      </div>
+      <div id="set-downloads">
+        <h2>Downloads</h2>
+        <label class="setting">Video folder
+          <button type="button" class="path" data-folder="videoFolder"></button></label>
+        <label class="setting">Audio folder
+          <button type="button" class="path" data-folder="audioFolder"></button></label>
+        <div class="setting"><span>More folders in the library <small>Files already on this PC that you want to see there too.</small></span>
+          <button type="button" id="extra-add">Add a folder</button></div>
+        <ul id="extra-folders"></ul>
+        <label class="setting">File names
+          <select data-setting="filename">
+            <option value="id">Title [video ID] quality</option>
+            <option value="quality">Title quality</option>
+            <option value="title">Title</option>
+            <option value="channel">Channel - Title</option>
+            <option value="date">2026-01-31 Title</option>
+          </select></label>
+        <label class="setting">Downloads at once
+          <select data-setting="limit">
+            <option>1</option><option>2</option><option>3</option><option>4</option><option>5</option>
+          </select></label>
+        <label class="setting"><span>Speed limit <small>For each download, from its next start.</small></span>
+          <select data-setting="speedLimit">
+            <option value="0">None</option>
+            <option value="500">500 KB/s</option>
+            <option value="1000">1 MB/s</option>
+            <option value="2000">2 MB/s</option>
+            <option value="5000">5 MB/s</option>
+            <option value="10000">10 MB/s</option>
+          </select></label>
+        <label class="setting">Subtitle language
+          <input type="text" data-setting="subLang" placeholder="en" maxlength="10" spellcheck="false"></label>
+      </div>
+      <div id="set-formats">
+        <h2>Formats</h2>
+        <p class="muted">What the download options start with, and what followed channels use.</p>
+        <label class="setting">Type
+          <select data-setting="kind">
+            <option value="video">Video</option>
+            <option value="audio">Audio</option>
+          </select></label>
+        <label class="setting">Video format
+          <select data-setting="videoFormat"></select></label>
+        <label class="setting">Video quality
+          <select data-setting="height"></select></label>
+        <label class="setting">Audio format
+          <select data-setting="audioFormat"></select></label>
+        <label class="setting">MP3 quality
+          <select data-setting="bitrate"></select></label>
+      </div>
+      <div id="set-follow">
+        <h2>Following</h2>
+        <label class="setting"><span>Look for new uploads <small>Only happens while Clipsox is running.</small></span>
+          <select data-setting="checkHours">
+            <option value="0">Only when I ask</option>
+            <option value="1">Every hour</option>
+            <option value="3">Every 3 hours</option>
+            <option value="12">Twice a day</option>
+            <option value="24">Once a day</option>
+          </select></label>
+        <label class="setting">Notify me about new uploads
+          <input type="checkbox" data-setting="notifyNew"></label>
+      </div>
+      <div id="set-browser">
+        <h2>Browser button</h2>
+        <p>Adds a “Clipsox” button under YouTube videos in Chrome, Edge or Brave. It has to be added to the browser by hand:</p>
+        <ol class="steps">
+          <li>Open <b>chrome://extensions</b> (or <b>edge://extensions</b>) in your browser.</li>
+          <li>Turn on <b>Developer mode</b>.</li>
+          <li>Press <b>Load unpacked</b> and choose the folder the button below opens.</li>
+        </ol>
+        <button type="button" id="extension-btn" class="solid">Show the folder</button>
+      </div>
+      <div id="set-updates">
+        <h2>Updates</h2>
+        <div class="setting"><span>Clipsox <span id="app-version" class="muted"></span><small id="app-update-note"></small></span>
+          <button type="button" id="app-update">Check</button></div>
+        <div class="setting"><span>yt-dlp <span id="version" class="muted"></span><small>Update this when downloads start failing.</small></span>
+          <button type="button" id="update-btn">Update</button></div>
+        <p id="update-error" class="error" role="alert" hidden></p>
+      </div>
+    </section>
+  </main>
+
+  <!-- Player for saved files -->
+  <section id="player" aria-label="Player" hidden>
+    <div id="stage">
+      <video id="media" crossorigin="anonymous"></video>
+      <img id="cover" alt="" hidden>
+      <p id="caption" hidden></p>
+    </div>
+    <div id="bar">
+      <div class="now">
+        <p id="now-title" class="roll"></p>
+        <div class="seek"><span id="now-time">0:00</span><input type="range" id="seek" min="0" max="1000" value="0" aria-label="Position"><span id="now-length">0:00</span></div>
+      </div>
+      <div class="controls">
+        <button type="button" id="prev">Back</button>
+        <button type="button" id="play" class="solid">Play</button>
+        <button type="button" id="next">Next</button>
+        <input type="range" id="volume" min="0" max="100" value="100" aria-label="Volume">
+        <div class="extras">
+          <select id="repeat" aria-label="Repeat">
+            <option value="none">No repeat</option>
+            <option value="one">Repeat one</option>
+            <option value="all">Repeat all</option>
+          </select>
+          <button type="button" id="shuffle" aria-pressed="false">Shuffle</button>
+          <select id="speed" aria-label="Speed"></select>
+          <select id="sound" aria-label="Sound"></select>
+          <select id="captions" aria-label="Subtitles" hidden></select>
+          <button type="button" id="part" hidden title="Stop repeating"></button>
+          <button type="button" id="sleep" hidden title="Turn off the sleep timer"></button>
+        </div>
+        <div class="ends">
+        <div id="views" role="group" aria-label="View">
+          <button type="button" data-view="default">Default</button>
+          <button type="button" data-view="theater">Theater</button>
+          <button type="button" data-view="mini" title="Keep playing in the corner">Mini</button>
+          <button type="button" data-view="popout" title="A small window that stays on top of other apps">Pop out</button>
+          <button type="button" data-view="full">Full screen</button>
+        </div>
+        <button type="button" id="expand">Expand</button>
+        <button type="button" id="player-more" aria-haspopup="menu">More</button>
+        <button type="button" id="player-delete">Delete</button>
+        <button type="button" id="player-close">Close</button>
+        </div>
+      </div>
+    </div>
+    <aside id="watch-side">
+      <div id="side-tabs" class="tabs">
+        <button type="button" data-tab="side-queue">Up next</button>
+        <button type="button" data-tab="side-lyrics">Lyrics</button>
+      </div>
+      <div id="side-queue"><p id="queue-note" class="muted"></p><ul id="queue-list"></ul></div>
+      <div id="side-lyrics"></div>
+    </aside>
+  </section>
+  <dialog id="keys-dialog" aria-labelledby="keys-title">
+    <h2 id="keys-title">Keyboard shortcuts</h2>
+    <dl id="keys-list"></dl>
+    <div class="dialog-actions"><button type="button" id="keys-close">Close</button></div>
+  </dialog>
+
+  <dialog id="effect-dialog" aria-labelledby="effect-title">
+    <form method="dialog">
+      <h2 id="effect-title"></h2>
+      <label class="range"><span id="effect-label"></span> <output id="effect-value"></output><input type="range" id="effect-amount"></label>
+      <div class="dialog-actions"><button value="" type="button" id="effect-cancel">Cancel</button><button type="submit" value="ok">Apply</button></div>
+    </form>
+  </dialog>
+  <dialog id="export-dialog" aria-labelledby="export-title">
+    <form method="dialog">
+      <h2 id="export-title">Export the mix</h2>
+      <label class="field">Name <input type="text" id="export-name" maxlength="120"></label>
+      <div class="options"><select id="export-format" aria-label="Format"></select><select id="export-quality" aria-label="Quality"></select></div>
+      <div class="dialog-actions"><button type="button" id="export-cancel">Cancel</button><button type="submit" value="ok">Choose where to save</button></div>
+    </form>
+  </dialog>
+  <dialog id="lyrics-dialog" aria-labelledby="lyrics-title">
+    <h2 id="lyrics-title">Lyrics</h2>
+    <form id="lyrics-form" class="row"><input type="text" id="lyrics-query" aria-label="Song and artist"><button type="submit">Search</button></form>
+    <p class="muted">Searches lrclib.net, a free lyrics site.</p>
+    <select id="lyrics-matches" aria-label="Matches" hidden></select>
+    <pre id="lyrics-text"></pre>
+    <p id="lyrics-error" class="error" role="alert" hidden></p>
+    <div class="dialog-actions"><button type="button" id="lyrics-close">Close</button><button type="button" id="lyrics-add" class="solid" disabled>Add to the song</button></div>
+  </dialog>
+
+  <div id="drop-hint" hidden><span></span></div>
+  <div id="toast" role="status" hidden></div>
+
+  <template id="result">
+    <li>
+      <input type="checkbox" class="pick">
+      <button type="button" class="thumb"><img alt="" loading="lazy"><span></span></button>
+      <div class="item-text">
+        <p class="result-title"></p>
+        <p class="item-status"></p>
+        <button type="button" class="quiet later"></button>
+      </div>
+      <button type="button" class="solid save">Download</button>
+    </li>
+  </template>
+  <template id="item">
+    <li>
+      <div class="item-text">
+        <p class="item-title"></p>
+        <p class="item-status"></p>
+      </div>
+      <div class="actions"></div>
+      <div class="bar"><div></div></div>
+    </li>
+  </template>
+  <script type="module" src="app.js"></script>
+</body>
+</html>
